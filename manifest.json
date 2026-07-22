@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Labelmaster Auto-Submitter",
+  "version": "1.0",
+  "author": "Turjo",
+  "description": "Automatically submits data on labelmaster.rooya.ai when Enter key is pressed.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://labelmaster.rooya.ai/*",
+    "https://label-master-sa.rooya.ai/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://labelmaster.rooya.ai/*",
+        "https://label-master-sa.rooya.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}
