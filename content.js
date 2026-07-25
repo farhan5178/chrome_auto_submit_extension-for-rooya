@@ -2,16 +2,26 @@
 
 // Check if extension is enabled (default to true)
 let isEnabled = true;
-chrome.storage.local.get(['enabled'], (result) => {
+let isAutoNextTab = false;
+
+chrome.storage.local.get(['enabled', 'autoNextTab'], (result) => {
   if (result.enabled !== undefined) {
     isEnabled = result.enabled;
+  }
+  if (result.autoNextTab !== undefined) {
+    isAutoNextTab = result.autoNextTab;
   }
 });
 
 // Listen for updates from popup
 chrome.storage.onChanged.addListener((changes, namespace) => {
-  if (namespace === 'local' && changes.enabled) {
-    isEnabled = changes.enabled.newValue;
+  if (namespace === 'local') {
+    if (changes.enabled) {
+      isEnabled = changes.enabled.newValue;
+    }
+    if (changes.autoNextTab) {
+      isAutoNextTab = changes.autoNextTab.newValue;
+    }
   }
 });
 
@@ -65,7 +75,7 @@ function findSubmitButton() {
                               btn.getAttribute('role') === 'button' ||
                               btn.classList.contains('btn') ||
                               btn.classList.contains('button') ||
-                              window.getComputedStyle(btn).cursor === 'pointer';
+                              window.getComputedStyle(btn)?.cursor === 'pointer';
 
     if (isClickableElement && !btn.disabled && isVisible(btn)) {
       console.log("Labelmaster Extension: Found button by text content:", text, btn);
@@ -121,7 +131,7 @@ function findSkipButton() {
                               btn.getAttribute('role') === 'button' ||
                               btn.classList.contains('btn') ||
                               btn.classList.contains('button') ||
-                              window.getComputedStyle(btn).cursor === 'pointer';
+                              window.getComputedStyle(btn)?.cursor === 'pointer';
 
     if (isClickableElement && !btn.disabled && isVisible(btn)) {
       console.log("Labelmaster Extension: Found skip button by text content:", text, btn);
@@ -137,7 +147,7 @@ function findSkipButton() {
 function isVisible(el) {
   if (!el) return false;
   const style = window.getComputedStyle(el);
-  if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+  if (!style || style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
     return false;
   }
   // Fallback to offset check but don't strictly require it if getBoundingClientRect has size
@@ -212,9 +222,28 @@ window.addEventListener('keydown', (event) => {
         skipBtn.style.outline = originalOutline;
         skipBtn.style.boxShadow = '';
         skipBtn.click();
-        console.log("Labelmaster Extension: Clicked skip button.");
       }, 150);
     }
   }
 });
+
+// Listen to click events on the document to switch to the next tab when the submit button is clicked
+document.addEventListener('click', (event) => {
+  if (!isEnabled || !isAutoNextTab) return;
+
+  const submitBtn = findSubmitButton();
+  if (submitBtn && (submitBtn === event.target || submitBtn.contains(event.target))) {
+    console.log("Labelmaster Extension: Submit button click detected. Switching tab in 300ms...");
+    setTimeout(() => {
+      try {
+        if (chrome.runtime && chrome.runtime.id) {
+          chrome.runtime.sendMessage({ action: "nextTab" });
+        }
+      } catch (err) {
+        console.warn("Labelmaster Extension: Extension context invalidated. Please refresh the page.", err);
+      }
+    }, 300);
+  }
+});
+
 

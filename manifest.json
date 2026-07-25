@@ -5,8 +5,12 @@
   "author": "Turjo",
   "description": "Automatically submits data on labelmaster.rooya.ai when Enter key is pressed.",
   "permissions": [
-    "storage"
+    "storage",
+    "tabs"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "host_permissions": [
     "https://labelmaster.rooya.ai/*",
     "https://label-master-sa.rooya.ai/*"
